@@ -158,7 +158,7 @@ try {
       for (const [size, width, height] of [["desktop", 1440, 900], ["mobile", 390, 844], ["compact", 320, 720], ["tablet", 768, 1024], ["laptop", 1101, 768]]) {
         const fail = size === "compact"
         const hasExtraOffer = size === "tablet"
-        const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" })
+        const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, reducedMotion: "reduce" })
         const errors = [], requests = []
         page.on("pageerror", error => errors.push(error.message))
         await localRoutes(page, path => {
@@ -185,8 +185,29 @@ try {
         const headingSize = await headline.evaluate(node => getComputedStyle(node).fontSize)
         if (language === "en") headingSizes.set(width, headingSize)
         else assert.equal(headingSize, headingSizes.get(width), `${language} ${size} headline differs from English`)
+        const typography = { desktop: [72, 46, 66], mobile: [37, 29, 32], compact: [31, 26, 32] }[size]
+        if (typography) {
+          const [hero, section, padding] = typography
+          assert.equal(headingSize, `${hero}px`)
+          assert.deepEqual(await headline.evaluate(node => {
+            const { fontWeight, lineHeight } = getComputedStyle(node)
+            return { fontWeight, lineHeight: Number.parseFloat(lineHeight), segments: [...node.children].map(line =>
+              Math.round(line.getBoundingClientRect().height)) }
+          }), { fontWeight: "750", lineHeight: Math.round(hero * 107) / 100, segments: Array(3).fill(Math.round(hero * 1.07)) })
+          assert.equal(await page.locator("#homepage-features").evaluate(node => getComputedStyle(node).fontSize), `${section}px`)
+          assert.equal(await page.locator("#features").evaluate(node => getComputedStyle(node).paddingTop), `${padding}px`)
+        }
         await page.waitForFunction(() => [...document.images].filter(img => img.fetchPriority === "high").every(img => img.complete && img.naturalWidth > 0))
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${language} ${size} overflow`)
+        assert.deepEqual(await page.locator(".erp-home").evaluate(home =>
+          [...home.querySelectorAll("h1, h2, h3, button, .home-secondary, .home-questions summary")].filter(node => {
+            if (!node.getClientRects().length) return false
+            const bounds = node.getBoundingClientRect()
+            const contents = document.createRange()
+            contents.selectNodeContents(node)
+            return [...contents.getClientRects()].some(rect =>
+              rect.left < bounds.left - 1 || rect.right > bounds.right + 1)
+          }).map(node => node.textContent.trim())), [], `${language} ${size} clipped title or action`)
         const heroAction = page.locator(".home-hero").getByRole("button", { name: text.signup })
         const buttonBox = await heroAction.boundingBox()
         assert.ok(buttonBox && buttonBox.y + buttonBox.height <= height, `${language} ${size} trial CTA below the fold`)
@@ -194,6 +215,11 @@ try {
         const mobileDashboard = width <= 620
         assert.match(await page.locator(".home-stage img").evaluate(img => img.currentSrc),
           new RegExp(`homepage-dashboard-${language}-${mobileDashboard ? "mobile" : "wide"}[.-]`))
+        assert.ok(await page.locator(".home-stage img").evaluate(img => {
+          const { width, height, top } = img.getBoundingClientRect()
+          return width > innerWidth * .75 && top < innerHeight &&
+            Math.abs(height - width * img.naturalHeight / img.naturalWidth) < 1
+        }), `${language} ${size} dashboard should be visible and undistorted`)
         for (const asset of ["inventory", "sales"]) {
           await page.locator(`img[src*="homepage-${asset}-${language}"]`).evaluate(img => {
             img.loading = "eager"
@@ -236,6 +262,13 @@ try {
           assert.equal(await page.locator("#homepage-offers").count(), 0)
         }
         assert.ok(requests.includes("/api/public/plans") && requests.includes("/api/public/promotions"))
+        assert.equal(await page.locator(".home-steps li").count(), 4)
+        await page.getByRole("heading", { name: text.questions, exact: true }).waitFor()
+        assert.deepEqual(await page.locator(".home-questions").evaluate(node => {
+          const section = node.closest("section")
+          return [section.previousElementSibling.id, section.nextElementSibling.classList.contains("home-final")]
+        }), ["plans", true])
+        assert.ok((await page.locator(".home-questions summary").first().boundingBox()).height >= 44)
         const expiry = page.locator(".home-questions details").nth(3)
         await expiry.locator("summary").click()
         assert.equal(await expiry.getAttribute("open"), "")
@@ -256,7 +289,7 @@ try {
         assert.equal(await page.locator(".home-mobile-menu").getAttribute("open"), null)
         await page.locator(".home-hero").getByRole("link", { name: text.explore }).click()
         assert.equal(new URL(page.url()).hash, "#features")
-        if (output && (size === "desktop" || size === "mobile")) {
+        if (output && typography) {
           await page.mouse.move(0, 0)
           await page.evaluate(async () => {
             for (const img of document.querySelectorAll("main img")) img.loading = "eager"

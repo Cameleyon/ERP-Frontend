@@ -14,8 +14,8 @@
 
 .erp-home .home-wrap { max-width: 1376px; margin-inline: auto; padding-inline: clamp(20px, 5vw, 76px); }
 .erp-home :is(h1, h2, h3) { margin: 0; color: var(--home-navy); line-height: 1.05; letter-spacing: 0; font-family: inherit; font-weight: 780; }
-.erp-home h2 { font-size: 68px; max-width: 19ch; }
-.erp-home h3 { font-size: 28px; }
+.erp-home h2 { font-size: 46px; line-height: 1.12; max-width: 23ch; }
+.erp-home h3 { font-size: 24px; line-height: 1.2; }
 .erp-home p { margin: .6em 0 0; }
 .erp-home a { color: var(--home-brand-blue); font-weight: 650; }
 .erp-home :is(a, button, summary):focus-visible { outline: 3px solid var(--home-blue); outline-offset: 4px; }
@@ -65,11 +65,11 @@
   color: white;
   background: #072f4b;
 }
-.erp-home .home-hero-head { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 30px; align-items: end; padding-block: clamp(30px, 6vw, 82px) 36px; }
-.erp-home .home-hero h1 { color: inherit; font-size: 94px; line-height: .98; font-weight: 880; }
+.erp-home .home-hero-head { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 54px; align-items: center; padding-block: 60px 28px; }
+.erp-home .home-hero h1 { color: inherit; font-size: 72px; line-height: 1.07; font-weight: 750; }
 .erp-home .home-hero h1 span { display: block; }
 .erp-home .home-hero h1 span:last-child { color: var(--home-mint); }
-.erp-home .home-lead { margin: 0; max-width: 46ch; font-size: 21px; color: #ecf6fa; }
+.erp-home .home-lead { margin: 0; max-width: 42ch; font-size: 18px; color: #ecf6fa; }
 .erp-home .home-actions { margin-top: 18px; gap: 9px; }
 .erp-home .home-offer, .erp-home figcaption { font-size: .875rem; }
 .erp-home .home-offer { font-weight: 650; }
@@ -77,30 +77,31 @@
 .erp-home figure { margin: 0; min-width: 0; }
 .erp-home figure img { display: block; width: 100%; height: auto; border-radius: 8px; }
 .erp-home figcaption { margin-top: 8px; }
-.erp-home .home-stage { padding-bottom: 12px; }
+.erp-home .home-stage { padding: 10px 10px 8px; }
 .erp-home .home-stage figcaption { color: #e8f8f7; }
 .erp-home .home-capture figcaption { color: #23485c; }
-.erp-home .home-section { padding-block: clamp(54px, 8vw, 112px); }
-.erp-home .home-showcase, .erp-home .home-columns { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(20px, 5vw, 70px); align-items: center; }
-.erp-home .home-showcase { margin-top: clamp(28px, 4vw, 50px); }
-.erp-home .home-showcase-reverse, .erp-home .home-questions { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); }
-.erp-home .home-feature-copy { display: grid; gap: 18px; }
-.erp-home .home-insights { background: #dff5ee; border-radius: 22px; margin-top: 42px; padding: clamp(22px, 4vw, 48px); }
+.erp-home .home-section { padding-block: 66px; }
+.erp-home .home-showcase, .erp-home .home-columns { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(18px, 3.6vw, 52px); align-items: center; }
+.erp-home .home-showcase { margin-top: clamp(22px, 2.8vw, 39px); }
+.erp-home .home-showcase-reverse { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); }
+.erp-home .home-feature-copy { display: grid; gap: 11px; }
+.erp-home :is(.home-feature-copy, .home-steps) p { margin-block-start: .35em; }
+.erp-home .home-insights { background: #dff5ee; border-radius: 22px; margin-top: 28px; padding: clamp(18px, 2.6vw, 36px); }
 .erp-home .home-insights .home-feature-copy { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .erp-home .home-promos { padding-block: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; }
 .erp-home .home-promos h2 { font-size: 26px; }
 .erp-home .home-promos .home-cta { margin-inline-start: auto; }
 .erp-home .home-grid { display: grid; gap: 16px; margin-top: 32px; }
 .erp-home .home-journey { background: #9be8cf; position: relative; color: #103748; }
-.erp-home .home-journey::before { content: ""; position: absolute; inset: -23px 0 auto; height: 24px; background: #9be8cf; clip-path: polygon(0 100%, 100% 0, 100% 100%); }
-.erp-home .home-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; margin-bottom: 0; list-style: none; }
+.erp-home .home-journey::before { content: ""; position: absolute; inset: -8px 0 auto; height: 9px; background: #9be8cf; clip-path: polygon(0 100%, 100% 0, 100% 100%); }
+.erp-home .home-journey .home-section { padding-block: 38px; }
+.erp-home .home-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; margin-block: 20px 0; gap: 15px; list-style: none; }
 .erp-home .home-steps li { border-top: 1px solid #062e4960; padding-top: 12px; }
-.erp-home .home-steps h3 { font-size: 23px; }
-.erp-home .home-step-number { display: block; color: var(--home-navy); font-size: 31px; font-weight: 800; margin-bottom: 8px; }
+.erp-home .home-step-number { display: block; color: var(--home-navy); font-size: 23px; font-weight: 800; margin-bottom: 5px; }
 .erp-home .home-versions { background: #e8f2f8; }
 .erp-home .home-plans { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .erp-home .home-plan { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: clamp(20px, 2.5vw, 34px); border: 1px solid var(--home-line); border-radius: 8px; background: white; }
-.erp-home .home-plan h3 { font-size: 40px; }
+.erp-home .home-plan h3 { font-size: 37px; }
 .erp-home .home-plan p, .erp-home .home-plan ul { margin: 0; }
 .erp-home .home-plan ul { padding-inline-start: 20px; }
 .erp-home .home-plan li + li { margin-top: 6px; }
@@ -114,7 +115,10 @@
 .erp-home .home-basic-pricing strong { color: var(--home-navy); font-size: 1.125rem; }
 .erp-home .home-plan-action .home-cta { width: 100%; margin-top: 10px; }
 .erp-home .home-plan .home-assistant { margin-top: auto; padding: 12px; border-radius: 12px; background: #def8ef; color: #103a40; }
-.erp-home .home-questions { align-items: start; }
+.erp-home .home-questions { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 32px; align-items: start; }
+.erp-home .home-questions details { padding-block: 6px; }
+.erp-home .home-questions summary { min-height: 44px; align-content: center; padding-block: 7px; }
+.erp-home .home-questions details p { max-width: 66ch; }
 .erp-home details { border-bottom: 1px solid var(--home-line); padding-block: 10px; }
 .erp-home summary { color: var(--home-navy); font-weight: 700; padding-block: 6px; cursor: pointer; }
 .erp-home .home-final { background: linear-gradient(135deg, #044975, #08716e); color: white; text-align: center; }
@@ -142,15 +146,24 @@
 }
 
 @media (max-width: 1250px) {
-  .erp-home .home-hero h1 { font-size: 72px; }
-  .erp-home h2 { font-size: 52px; }
-  .erp-home .home-lead { font-size: 18px; }
+  .erp-home .home-hero-head { gap: 36px; padding-block: 48px 24px; }
+  .erp-home .home-hero h1 { font-size: 60px; }
+  .erp-home h2 { font-size: 40px; }
+  .erp-home h3 { font-size: 22px; }
+  .erp-home .home-plan h3 { font-size: 32px; }
+  .erp-home .home-section { padding-block: 52px; }
+}
+
+@media (max-width: 1050px) {
+  .erp-home .home-hero h1 { font-size: 52px; }
 }
 
 @media (max-width: 920px) {
   .erp-home .home-bar { gap: 2px 14px; }
   .erp-home .home-bar nav { gap: 8px; }
-  .erp-home .home-hero-head { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .erp-home .home-hero-head { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-block: 34px 20px; }
+  .erp-home h2 { font-size: 36px; }
+  .erp-home .home-section { padding-block: 44px; }
 }
 
 @media (max-width: 820px) {
@@ -159,6 +172,8 @@
 
 @media (max-width: 740px) {
   .erp-home .home-plans, .erp-home .home-questions { grid-template-columns: minmax(0, 1fr); }
+  .erp-home .home-hero h1 { font-size: 44px; }
+  .erp-home .home-questions { gap: 12px; }
   .erp-home .home-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -172,23 +187,28 @@
   .erp-home .home-menu-links { position: absolute; z-index: 2; min-width: 165px; padding: 8px 12px; background: var(--home-navy); border: 1px solid #6b96ad; border-radius: 12px; }
   .erp-home .home-menu-links a { display: flex; align-items: center; min-height: 44px; }
   .erp-home .home-languages a { min-width: 44px; }
-  .erp-home .home-hero-head { padding-block: 25px 16px; gap: 14px; }
-  .erp-home .home-hero h1 { font-size: 46px; }
-  .erp-home h2 { font-size: 37px; }
-  .erp-home h3 { font-size: 23px; }
+  .erp-home .home-hero-head { padding-block: 22px 15px; gap: 12px; }
+  .erp-home .home-hero h1 { font-size: 37px; }
+  .erp-home .home-lead { font-size: 16px; }
+  .erp-home h2 { font-size: 29px; }
+  .erp-home h3 { font-size: 20px; }
+  .erp-home .home-plan h3 { font-size: 27px; }
+  .erp-home .home-stage { padding: 6px 6px 8px; }
   .erp-home .home-actions { margin-top: 14px; gap: 3px; }
   .erp-home .home-actions .home-cta { width: 100%; }
   .erp-home .home-actions .home-secondary { border: 0; padding-inline: 1px; min-height: 44px; }
   .erp-home .home-showcase, .erp-home .home-showcase-reverse, .erp-home .home-insights .home-feature-copy, .erp-home .home-steps { grid-template-columns: minmax(0, 1fr); }
   .erp-home .home-showcase:not(.home-showcase-reverse) .home-capture { order: 1; }
-  .erp-home .home-section { padding-block: 47px; }
-  .erp-home .home-steps li { display: grid; grid-template-columns: 43px minmax(0, 1fr); gap: 2px 8px; }
+  .erp-home .home-section { padding-block: 32px; }
+  .erp-home .home-journey .home-section { padding-block: 29px; }
+  .erp-home .home-steps { gap: 9px; }
+  .erp-home .home-steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 2px 8px; }
   .erp-home .home-step-number { grid-row: span 2; margin: 0; line-height: 1; }
   .erp-home .home-steps p { grid-column: 2; margin-top: 4px; }
   .erp-home .home-promos .home-cta { margin-inline-start: 0; }
 }
 
 @media (max-width: 360px) {
-  .erp-home .home-hero h1 { font-size: 38px; }
-  .erp-home h2 { font-size: 32px; }
+  .erp-home .home-hero h1 { font-size: 31px; }
+  .erp-home h2 { font-size: 26px; }
 }
