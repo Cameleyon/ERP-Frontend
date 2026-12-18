@@ -7,11 +7,13 @@ import { resolveGoogleAdsDestination } from "../src/utils/googleAdsConfig.ts"
 
 const origin = "https://erp.cameleyondynamics.com"
 const config = { built: true, deployment: "production", enabled: "true",
+  customerDataDisabledConfirmed: "true",
   id: "AW-18641747658", label: "jTlYCIOf-84dEMr9iblF" }
 const success = { verified: true, signup: { companyId: 47, adminEmail: "private@example.invalid" } }
 const uuid = "12345678-1234-4234-8234-123456789012"
 const legacy = "cameleyon-marketing-consent-session-v1"
-const renewed = "cameleyon-marketing-consent-session-v2"
+const priorGoogle = "cameleyon-marketing-consent-session-v2"
+const renewed = "cameleyon-marketing-consent-session-v3"
 
 function storage(values = new Map()) {
   return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) }
@@ -34,6 +36,7 @@ function fixture(overrides = {}, sessionStorage = storage(), localStorage = stor
 test("production and preview configurations are explicitly enabled and isolated", () => {
   assert.deepEqual(resolveGoogleAdsDestination(config, new URL(origin)), { id: config.id, label: config.label })
   for (const changes of [{ built: false }, { deployment: "" }, { enabled: "false" }, { enabled: undefined },
+    { customerDataDisabledConfirmed: undefined }, { customerDataDisabledConfirmed: "false" },
     { label: undefined }, { label: "wrong" }, { id: "AW-123456789" }]) {
     assert.equal(resolveGoogleAdsDestination({ ...config, ...changes }, new URL(origin)), null)
   }
@@ -45,18 +48,30 @@ test("production and preview configurations are explicitly enabled and isolated"
   }
 })
 
-test("old Meta acceptance is not consent for Google; previous refusal is respected", () => {
-  const { tracker, scripts, consent, browser } = fixture({}, storage(new Map([[legacy, "accepted"]])))
-  tracker.setPublicView("landing")
-  assert.equal(consent.readConsent(), null)
-  assert.equal(scripts.length, 0)
-  consent.chooseConsent("accepted")
-  assert.equal(browser.sessionStorage.getItem(renewed), "accepted")
-  assert.equal(scripts.length, 1)
-  const refused = fixture({}, storage(new Map([[legacy, "refused"]])))
-  refused.tracker.setPublicView("signup")
-  assert.equal(refused.consent.readConsent(), "refused")
+test("older consent is not consent for the expanded measurement scope; refusals are respected", () => {
+  for (const key of [legacy, priorGoogle]) {
+    const { tracker, scripts, consent, browser } = fixture({}, storage(new Map([[key, "accepted"]])))
+    tracker.setPublicView("landing")
+    assert.equal(consent.readConsent(), null)
+    assert.equal(scripts.length, 0)
+    consent.chooseConsent("accepted")
+    assert.equal(browser.sessionStorage.getItem(renewed), "accepted")
+    assert.equal(scripts.length, 1)
+    const reload = fixture({}, browser.sessionStorage)
+    reload.tracker.setPublicView("landing")
+    assert.equal(reload.scripts.length, 1)
+    const refused = fixture({}, storage(new Map([[key, "refused"]])))
+    refused.tracker.setPublicView("signup")
+    assert.equal(refused.consent.readConsent(), "refused")
+    assert.equal(refused.scripts.length, 0)
+  }
+  const saved = storage(new Map([[legacy, "accepted"], [priorGoogle, "accepted"], [renewed, "refused"]]))
+  const refused = fixture({}, saved)
+  refused.tracker.setPublicView("landing")
   assert.equal(refused.scripts.length, 0)
+  assert.equal(createMarketingConsent(refused.browser, false).readConsent(), "refused")
+  const metaOnly = fixture({}, storage(new Map([[priorGoogle, "accepted"]])))
+  assert.equal(createMarketingConsent(metaOnly.browser, false).readConsent(), "accepted")
 })
 
 test("no Google requests or conversion without consent, in development, or with GPC", () => {
@@ -89,15 +104,21 @@ test("initialize once, disable automatic page views/personalization, and convert
   assert.equal(commands().filter(args => args[0] === "config").length, 1)
   assert.deepEqual(commands().find(args => args[0] === "config"),
     ["config", config.id, { send_page_view: false, allow_enhanced_conversions: false }])
-  assert.equal(commands()[0][2].ad_storage, "denied")
-  assert.equal(commands()[1][2].ad_storage, "granted")
-  assert.equal(commands()[1][2].ad_user_data, "denied")
+  assert.deepEqual(commands()[0], ["consent", "default", {
+    ad_storage: "denied", analytics_storage: "denied", ad_user_data: "denied", ad_personalization: "denied",
+  }])
+  assert.deepEqual(commands()[1], ["consent", "update", {
+    ad_storage: "granted", analytics_storage: "denied", ad_user_data: "granted", ad_personalization: "denied",
+  }])
+  assert.deepEqual(commands().find(args => args[1] === "user_data"), ["set", "user_data", {}])
+  assert.deepEqual(commands().find(args => args[1] === "allow_ad_personalization_signals"),
+    ["set", "allow_ad_personalization_signals", false])
   tracker.confirmedRegistration(success)
   tracker.confirmedRegistration(success)
   tracker.setPublicView("login") // In-page navigation retains the queued event.
   tracker.confirmedRegistration(success)
   assert.deepEqual(conversions(), [["event", "conversion", {
-    send_to: `${config.id}/${config.label}`, value: 1, currency: "CAD", transaction_id: uuid,
+    send_to: `${config.id}/${config.label}`, value: 1, currency: "CAD", transaction_id: uuid, user_data: {},
   }]])
 })
 
@@ -128,6 +149,7 @@ test("withdrawal removes pending commands, and loaded tags are denied before aut
   assert.deepEqual(pending.conversions(), [])
   assert.equal(pending.commands().length, 1)
   assert.equal(pending.commands()[0][2].ad_storage, "denied")
+  assert.equal(pending.commands()[0][2].ad_user_data, "denied")
   const loaded = fixture()
   loaded.consent.chooseConsent("accepted")
   loaded.tracker.setPublicView("signup")
@@ -137,6 +159,7 @@ test("withdrawal removes pending commands, and loaded tags are denied before aut
   loaded.tracker.setPublicView("signup")
   loaded.tracker.confirmedRegistration(success)
   assert.equal(loaded.commands().at(-1)[2].ad_storage, "denied")
+  assert.equal(loaded.commands().at(-1)[2].ad_user_data, "denied")
   assert.deepEqual(loaded.conversions(), [])
   const internal = fixture()
   internal.browser.localStorage.setItem("camelyon_token", "synthetic")
@@ -156,6 +179,50 @@ test("withdrawal from another document in the same tab revokes a restored public
   active.tracker.confirmedRegistration(success)
   assert.deepEqual(active.conversions(), [])
   assert.equal(active.commands().at(-1)[2].ad_storage, "denied")
+  assert.equal(active.commands().at(-1)[2].ad_user_data, "denied")
+})
+
+const campaignSuffix = "utm_source=youtube&utm_medium=paid_video&utm_id=12345678901234567890"
+
+test("resolved Demand Gen campaign URLs allow Google click and campaign identifiers after consent", () => {
+  for (const extras of ["", "&gclid=CjwKCAiABC123456789", "&gbraid=0AAAAABC123456789",
+    "&wbraid=0AAAAxyz123456789", "&dclid=AbCdEf123456789&gclsrc=aw.ds",
+    "&gclid=CjwKCAiABC123456789&gbraid=0AAAAABC123456789&wbraid=0AAAAxyz123456789&gad_source=1&gad_campaignid=12345678901234567890"]) {
+    for (const language of ["en", "fr", "es"]) {
+      const { browser, doc, tracker, consent, scripts, conversions } = fixture()
+      const url = origin + "/" + language + "?" + campaignSuffix + extras
+      browser.location.href = url
+      doc.referrer = "https://www.youtube.com/"
+      tracker.setPublicView("landing")
+      assert.equal(scripts.length, 0)
+      consent.chooseConsent("accepted")
+      assert.equal(scripts.length, 1, url)
+      tracker.setPublicView("signup")
+      tracker.confirmedRegistration(success)
+      assert.equal(conversions().length, 1)
+      assert.equal(browser.location.href, url)
+      assert.deepEqual(conversions()[0][2].user_data, {})
+    }
+  }
+})
+
+test("text campaign values, unresolved macros and unsafe advertising URL values still fail closed", () => {
+  for (const query of [
+    "utm_source=youtube&utm_medium=paid_video&utm_campaign=erp_ghana_en_v1&utm_content=video_01",
+    "utm_source=youtube&utm_medium=paid_video&utm_id=%7Bcampaignid%7D",
+    campaignSuffix + "&utm_content=video_01",
+    campaignSuffix + "&gclid=bad%40example.invalid",
+    campaignSuffix + "&gclid=CjwKCAiABC123456789&email=private%40example.invalid",
+    campaignSuffix.replace("12345678901234567890", "not-numeric"),
+  ]) {
+    const { browser, tracker, consent, scripts, conversions } = fixture()
+    browser.location.href = origin + "/en?" + query
+    tracker.setPublicView("signup")
+    consent.chooseConsent("accepted")
+    tracker.confirmedRegistration(success)
+    assert.equal(scripts.length, 0, query)
+    assert.deepEqual(conversions(), [])
+  }
 })
 
 test("safe public campaign URLs only, and a failed Google script cannot prevent Meta", () => {

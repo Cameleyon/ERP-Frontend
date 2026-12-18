@@ -8,6 +8,7 @@ export type GoogleAdsConfig = {
   built: boolean
   deployment: string
   enabled?: string
+  customerDataDisabledConfirmed?: string
   id?: string
   label?: string
   testId?: string
@@ -16,7 +17,8 @@ export type GoogleAdsConfig = {
 }
 
 export function resolveGoogleAdsDestination(config: GoogleAdsConfig, url: URL) {
-  if (!config.built || config.enabled !== "true" || url.protocol !== "https:" || url.port) return null
+  if (!config.built || config.enabled !== "true" || config.customerDataDisabledConfirmed !== "true" ||
+      url.protocol !== "https:" || url.port) return null
   if (config.deployment === "production" && url.origin === PRODUCTION_ORIGIN &&
       config.id === PRODUCTION_ADS_ID && config.label === PRODUCTION_LABEL) {
     return { id: config.id, label: config.label }
@@ -33,6 +35,7 @@ export const googleAdsConfig: GoogleAdsConfig | null = typeof window === "undefi
   built: import.meta.env.PROD && import.meta.env.MODE === "production",
   deployment: __VERCEL_ENV__,
   enabled: import.meta.env.VITE_GOOGLE_ADS_ENABLED,
+  customerDataDisabledConfirmed: import.meta.env.VITE_GOOGLE_ADS_CUSTOMER_DATA_DISABLED_CONFIRMED,
   id: import.meta.env.VITE_GOOGLE_ADS_ID,
   label: import.meta.env.VITE_GOOGLE_ADS_CONVERSION_LABEL,
   testId: import.meta.env.VITE_GOOGLE_ADS_TEST_ID,

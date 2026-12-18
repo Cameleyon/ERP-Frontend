@@ -18,14 +18,15 @@ const user = { id: 44, companyId: 40, role: "CASHIER", companyName: "Synthetic s
 const browser = await chromium.launch({ channel: "msedge", headless: true })
 
 try {
-  for (const scenario of ["accept", "decline", "withdraw", "google-failure", "meta-failure"]) {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  for (const scenario of ["accept", "decline", "withdraw", "google-failure", "meta-failure", "campaign"]) {
+    const context = await browser.newContext({ viewport: { width: scenario === "campaign" ? 320 : 390, height: 844 } })
     const page = await context.newPage()
     const errors = [], requests = []
     let googleLoads = 0, metaLoads = 0, verified = false, initialReject = true
     page.on("pageerror", error => errors.push(error.message))
     // An acceptance from the older, Meta-only banner must not enable Google Ads.
     await page.addInitScript(() => sessionStorage.setItem("cameleyon-marketing-consent-session-v1", "accepted"))
+    if (scenario === "campaign") await page.addInitScript(() => sessionStorage.setItem("cameleyon-marketing-consent-session-v2", "accepted"))
     await page.route("**/*", async route => {
       const req = route.request(), url = new URL(req.url()), path = url.pathname
       if (url.hostname === "www.googletagmanager.com") {
@@ -78,6 +79,7 @@ try {
         await page.goto(host + "/" + language)
         await page.getByRole("button", { name: choice, exact: true }).waitFor()
         assert.ok((await page.locator(".marketing-preferences").innerText()).includes(description))
+        assert.match(await page.locator(".marketing-preferences").innerText(), /identifiants de clic|identificadores de clics/)
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
         await page.goto(host + "/" + language + "/privacy")
         await page.getByRole("heading", { level: 1 }).waitFor()
@@ -85,14 +87,17 @@ try {
         assert.equal(googleLoads + metaLoads, 0)
       }
     }
-    await page.goto(host + "/en")
+    await page.goto(host + "/en" + (scenario === "campaign" ?
+      "?utm_source=youtube&utm_medium=paid_video&utm_id=12345678901234567890&gclid=CjwKCAiABC123456789&gbraid=0AAAAABC123456789&wbraid=0AAAAxyz123456789&gad_source=1&gad_campaignid=12345678901234567890" : ""))
     await page.getByRole("button", { name: "Accept", exact: true }).waitFor()
+    assert.match(await page.locator(".marketing-preferences").innerText(), /click and cookie identifiers/)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
     assert.equal(googleLoads, 0)
     assert.equal(metaLoads, 0)
     const choice = scenario === "decline" ? "Decline" : "Accept"
     await page.getByRole("button", { name: choice, exact: true }).click()
     if (choice === "Accept") {
-      await page.waitForFunction(() => !!window.gtag && !!window.fbq)
+      await page.waitForFunction(campaign => !!window.gtag && (campaign || !!window.fbq), scenario === "campaign")
       if (scenario !== "google-failure") await page.waitForFunction(() => window.googleSdkFixtureLoaded)
       else await page.waitForFunction(() => window.dataLayer?.length === 0)
     }
@@ -138,14 +143,15 @@ try {
     if (expected) {
       assert.deepEqual(events[0].slice(0, 2), ["event", "conversion"])
       const payload = events[0][2]
-      assert.deepEqual(Object.keys(payload).sort(), ["currency", "send_to", "transaction_id", "value"])
+      assert.deepEqual(Object.keys(payload).sort(), ["currency", "send_to", "transaction_id", "user_data", "value"])
+      assert.deepEqual(payload.user_data, {})
       assert.equal(payload.send_to, `${testId}/${testLabel}`)
       assert.equal(payload.currency, "CAD")
       assert.equal(payload.value, 1)
       assert.match(payload.transaction_id, /^[0-9a-f-]{36}$/)
       assert.ok(!JSON.stringify(events).includes(testEmail))
     }
-    if (choice === "Accept" && scenario !== "meta-failure" && scenario !== "withdraw") {
+    if (choice === "Accept" && scenario !== "meta-failure" && scenario !== "withdraw" && scenario !== "campaign") {
       assert.equal(await page.evaluate(() => window.fbq.queue.filter(args => args[2] === "CompleteRegistration").length), 1)
     }
     await page.locator("input[type=password]").fill("synthetic-password")
@@ -157,7 +163,7 @@ try {
       assert.equal(await page.evaluate(() => typeof window.fbq), "undefined")
     }
     assert.equal(googleLoads, choice === "Accept" ? 1 : 0)
-    assert.equal(metaLoads, choice === "Accept" ? 1 : 0)
+    assert.equal(metaLoads, choice === "Accept" && scenario !== "campaign" ? 1 : 0)
     assert.deepEqual(errors, [])
     await context.close()
     console.log("PASS signup, consent, provider failures and clean login:", scenario)

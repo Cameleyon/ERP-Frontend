@@ -14,7 +14,7 @@ const denied = {
   ad_storage: "denied", analytics_storage: "denied",
   ad_user_data: "denied", ad_personalization: "denied",
 }
-const measurementConsent = { ...denied, ad_storage: "granted" }
+const measurementConsent = { ...denied, ad_storage: "granted", ad_user_data: "granted" }
 
 function safePageUrl(url: URL) {
   if (url.username || url.password || !/^\/(en\/?|fr\/?|es\/?)?$/.test(url.pathname) ||
@@ -24,7 +24,7 @@ function safePageUrl(url: URL) {
     if (["gad_source", "gad_campaignid", "utm_id", "utm_campaign", "utm_content", "utm_term"].includes(key) && /^\d{1,24}$/.test(value)) continue
     if (key === "gclsrc" && /^(aw|ds|aw\.ds|3p\.ds)$/.test(value)) continue
     if (key === "utm_source" && /^(google|youtube|adwords|fb|ig|facebook|instagram|meta)$/i.test(value)) continue
-    if (key === "utm_medium" && /^(cpc|ppc|paid|video|display|paid_social|social|ads)$/i.test(value)) continue
+    if (key === "utm_medium" && /^(cpc|ppc|paid|video|paid_video|display|paid_social|social|ads)$/i.test(value)) continue
     return false
   }
   return true
@@ -78,6 +78,7 @@ export function createGoogleAds(config: GoogleAdsConfig, browser: AdsWindow, doc
     gtag("consent", "default", denied)
     gtag("consent", "update", measurementConsent)
     gtag("set", "allow_ad_personalization_signals", false)
+    gtag("set", "user_data", {})
     gtag("js", new Date())
     gtag("config", id, { send_page_view: false, allow_enhanced_conversions: false })
     granted = true
@@ -137,7 +138,7 @@ export function createGoogleAds(config: GoogleAdsConfig, browser: AdsWindow, doc
         browser.localStorage.setItem(key, transactionId)
         if (browser.localStorage.getItem(key) !== transactionId) return
         active.tracker("event", "conversion", {
-          send_to: `${active.id}/${active.label}`, value: 1.0, currency: "CAD", transaction_id: transactionId,
+          send_to: `${active.id}/${active.label}`, value: 1.0, currency: "CAD", transaction_id: transactionId, user_data: {},
         })
       } catch { /* Delivery is best effort and registration remains successful. */ }
     },

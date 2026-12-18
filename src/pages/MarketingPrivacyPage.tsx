@@ -8,6 +8,7 @@ const notices = {
     title: "Privacy and marketing cookies",
     home: "Back to home",
     purpose: "Why we use marketing cookies",
+    measurementText: "Accepting authorizes Google to store advertising identifiers and use advertising measurement data to attribute confirmed registrations to ad clicks. We do not enable personalized advertising, analytics storage or automatic collection of registration fields for Google Ads.",
     purposeText: "With your permission, CAMELEYON Dynamics uses optional Google Ads and Meta marketing cookies and similar technologies to measure which advertising campaigns lead to visits and confirmed registrations on CAMELEYON ERP.",
     data: "What may be shared",
     dataText: "Google Ads and Meta may receive the public page address, campaign and cookie identifiers, browser and device information, IP address and measurement events, such as a visit or a confirmed registration. A registration measurement may include an opaque identifier used to prevent duplicate counting. We do not send names, email addresses, telephone numbers, business details, passwords, verification codes or payment details through this tracking. Enhanced conversions are not enabled.",
@@ -22,6 +23,7 @@ const notices = {
     title: "Confidentialité et cookies marketing",
     home: "Retour à l’accueil",
     purpose: "Pourquoi nous utilisons ces cookies",
+    measurementText: "Votre accord autorise Google à conserver des identifiants publicitaires et à utiliser les données de mesure publicitaire pour attribuer les inscriptions confirmées aux clics sur les annonces. La publicité personnalisée, le stockage à des fins d’analyse et la collecte automatique des champs d’inscription ne sont pas activés pour Google Ads.",
     purposeText: "Avec votre accord, CAMELEYON Dynamics utilise des cookies marketing facultatifs de Google Ads et de Meta, ainsi que des technologies similaires, pour mesurer quelles campagnes publicitaires génèrent des visites et des inscriptions confirmées sur CAMELEYON ERP.",
     data: "Ce qui peut être partagé",
     dataText: "Google Ads et Meta peuvent recevoir l’adresse de la page publique, les identifiants de campagne et de cookies, des informations sur le navigateur et l’appareil, l’adresse IP et des événements de mesure, comme une visite ou une inscription confirmée. La mesure d’une inscription peut inclure un identifiant opaque pour éviter les doublons. Ce suivi ne transmet ni nom, ni adresse e-mail, ni numéro de téléphone, ni informations sur l’entreprise, ni mot de passe, ni code de vérification, ni données de paiement. Les conversions améliorées ne sont pas activées.",
@@ -36,6 +38,7 @@ const notices = {
     title: "Privacidad y cookies de marketing",
     home: "Volver al inicio",
     purpose: "Por qué usamos estas cookies",
+    measurementText: "Al aceptar, autoriza a Google a almacenar identificadores publicitarios y usar datos de medición publicitaria para atribuir registros confirmados a clics en anuncios. No habilitamos la publicidad personalizada, el almacenamiento para análisis ni la recopilación automática de campos de registro en Google Ads.",
     purposeText: "Con tu permiso, CAMELEYON Dynamics usa cookies de marketing opcionales de Google Ads y Meta y tecnologías similares para medir qué campañas publicitarias generan visitas y registros confirmados en CAMELEYON ERP.",
     data: "Qué información se puede compartir",
     dataText: "Google Ads y Meta pueden recibir la dirección de la página pública, identificadores de campañas y cookies, datos del navegador y del dispositivo, la dirección IP y eventos como una visita o un registro confirmado. La medición de un registro puede incluir un identificador opaco para evitar duplicados. Este seguimiento no envía nombres, correos electrónicos, números de teléfono, información empresarial, contraseñas, códigos de verificación ni datos de pago. Las conversiones mejoradas no están activadas.",
@@ -87,6 +90,7 @@ export default function MarketingPrivacyPage() {
       <section aria-labelledby="privacy-purpose">
         <h2 id="privacy-purpose">{text.purpose}</h2>
         <p>{text.purposeText}</p>
+        <p>{text.measurementText}</p>
       </section>
       <section aria-labelledby="privacy-data">
         <h2 id="privacy-data">{text.data}</h2>
