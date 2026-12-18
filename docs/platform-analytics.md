@@ -63,3 +63,29 @@ first-recorded timestamp confirms that at least one visit reached the backend.
    recognized country appear under Country not provided.
 
 The automated backend tests and Node relay tests run without Stripe or production data.
+
+## Acquisition channel comparison
+
+The Platform overview reports Google, Meta and Unattributed with the same UTC date filter.
+The source category is inferred locally from recognized UTM sources or Google/Meta click
+markers, carried only in the browser tab, and submitted through the existing first-party
+analytics relay. Conflicting markers and unrecognized sources are unattributed. No raw click
+ID, campaign name, URL or registration fields are forwarded or stored. Do Not Track excludes
+existing tracking and Global Privacy Control suppresses attribution. Third-party tags and
+their consent remain independent. These are approximate channel statistics, not paid-only
+or ad-network attribution; organic referrals may be included.
+
+Deploy backend V78 first (nullable checked channel columns, historical rows remain null),
+then ERP-Frontend, then ERP-Platform. No new environment variables are required.
+The super-admin endpoint is `GET /api/admin/analytics/acquisition` with the existing
+`startDate` and `endDate` query convention. Signup attempts use their first submitted
+event's channel and UTC date; later confirmations resolve that cohort. Retries and repeated
+completion events do not increase the counts. Visitor conversion counts distinct converted
+browsers with visits in the same channel and selected period divided by distinct visitors;
+signup completion uses confirmed attempts divided by submitted attempts. Empty denominators
+are shown as unavailable. Previous records cannot be attributed retrospectively.
+
+Use `utm_source=youtube&utm_medium=paid_video&utm_id={campaignid}` for the Google campaign.
+For Meta, use a recognized source such as `utm_source=meta&utm_medium=paid_social`
+and preserve automatically appended click identifiers. No external reporting APIs or campaign
+spend metrics are included.

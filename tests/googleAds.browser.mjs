@@ -18,10 +18,10 @@ const user = { id: 44, companyId: 40, role: "CASHIER", companyName: "Synthetic s
 const browser = await chromium.launch({ channel: "msedge", headless: true })
 
 try {
-  for (const scenario of ["accept", "decline", "withdraw", "google-failure", "meta-failure", "campaign"]) {
+  for (const scenario of ["accept", "decline", "withdraw", "google-failure", "meta-failure", "campaign", "google-campaign-decline", "meta-campaign-decline"]) {
     const context = await browser.newContext({ viewport: { width: scenario === "campaign" ? 320 : 390, height: 844 } })
     const page = await context.newPage()
-    const errors = [], requests = []
+    const errors = [], requests = [], analyticsEvents = []
     let googleLoads = 0, metaLoads = 0, verified = false, initialReject = true
     page.on("pageerror", error => errors.push(error.message))
     // An acceptance from the older, Meta-only banner must not enable Google Ads.
@@ -61,7 +61,10 @@ try {
         if (path === "/api/auth/me") return reply(user)
         if (path === "/api/company/subscription") return reply({ status: "ACTIVE" })
         if (path === "/api/company/locations") return reply([])
-        if (path === "/api/analytics/visit") return route.fulfill({ status: 204, headers })
+        if (path === "/api/analytics/visit") {
+          analyticsEvents.push(req.postDataJSON())
+          return route.fulfill({ status: 204, headers })
+        }
         return reply([])
       }
       if (url.origin !== host) return route.abort()
@@ -90,8 +93,11 @@ try {
         assert.equal(googleLoads + metaLoads, 0)
       }
     }
-    await page.goto(host + "/en" + (scenario === "campaign" ?
-      "?utm_source=youtube&utm_medium=paid_video&utm_id=12345678901234567890&gclid=CjwKCAiABC123456789&gbraid=0AAAAABC123456789&wbraid=0AAAAxyz123456789&gad_source=1&gad_campaignid=12345678901234567890" : ""))
+    const source = scenario === "campaign" || scenario === "google-campaign-decline" ? "GOOGLE" :
+      scenario === "meta-campaign-decline" ? "META" : null
+    await page.goto(host + "/en" + (source === "GOOGLE" ?
+      "?utm_source=youtube&utm_medium=paid_video&utm_id=12345678901234567890&gclid=CjwKCAiABC123456789&gbraid=0AAAAABC123456789&wbraid=0AAAAxyz123456789&gad_source=1&gad_campaignid=12345678901234567890" :
+      source === "META" ? "?utm_source=ig&utm_medium=paid_social&fbclid=0AAAAABC123456789" : ""))
     await page.getByRole("button", { name: "Accept", exact: true }).waitFor()
     assert.match(await page.locator(".marketing-preferences").innerText(), /click and cookie identifiers/)
     assert.match(await page.locator(".marketing-preferences").innerText(), /third-party/)
@@ -99,7 +105,7 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
     assert.equal(googleLoads, 0)
     assert.equal(metaLoads, 0)
-    const choice = scenario === "decline" ? "Decline" : "Accept"
+    const choice = scenario.endsWith("decline") ? "Decline" : "Accept"
     await page.getByRole("button", { name: choice, exact: true }).click()
     if (choice === "Accept") {
       await page.waitForFunction(campaign => !!window.gtag && (campaign || !!window.fbq), scenario === "campaign")
@@ -141,6 +147,17 @@ try {
     await dialog.locator("input[autocomplete=one-time-code]").fill("123456")
     await dialog.getByRole("button", { name: "Confirm code", exact: true }).click()
     await page.locator("input[autocomplete=username]").waitFor()
+    if (source) {
+      await page.waitForResponse(response => response.url().endsWith("/api/analytics/visit"), { timeout: 1000 }).catch(() => {})
+      const completed = analyticsEvents.filter(event => event.eventType === "COMPLETED")
+      assert.equal(completed.length, 1)
+      assert.equal(completed[0].acquisitionChannel, source)
+      assert.ok(analyticsEvents.some(event => !event.eventType && event.acquisitionChannel === source))
+      assert.ok(analyticsEvents.some(event => event.eventType === "FORM_SUBMITTED" && event.acquisitionChannel === source))
+      assert.ok(analyticsEvents.every(event => Object.keys(event).every(key =>
+        ["visitId", "visitorId", "eventType", "attemptId", "reasonCode", "acquisitionChannel"].includes(key))))
+      assert.ok(!JSON.stringify(analyticsEvents).includes(testEmail))
+    }
     assert.equal(await page.locator("input[autocomplete=username]").inputValue(), testEmail)
     const events = await conversions()
     const expected = choice === "Accept" && scenario !== "google-failure" && scenario !== "withdraw"

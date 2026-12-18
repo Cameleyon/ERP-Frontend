@@ -4,6 +4,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const SIGNUP_EVENTS = new Set(["PAGE_VIEW", "FORM_SUBMITTED", "CODE_SENT", "FORM_ERROR", "VERIFICATION_ERROR", "CODE_EXPIRED", "CANCELLED", "COMPLETED"])
 const ERROR_EVENTS = new Set(["FORM_ERROR", "VERIFICATION_ERROR", "CODE_EXPIRED"])
 const ERROR_REASONS = new Set(Object.keys(signupErrors))
+const CHANNELS = new Set(["GOOGLE", "META"])
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store")
@@ -32,6 +33,8 @@ export default async function handler(req, res) {
     return res.status(400).end()
   }
   if (!body || !UUID.test(body.visitId) || !UUID.test(body.visitorId)) return res.status(400).end()
+  if (body.acquisitionChannel != null && !CHANNELS.has(body.acquisitionChannel)) return res.status(400).end()
+  const attribution = body.acquisitionChannel == null ? {} : { acquisitionChannel: body.acquisitionChannel }
   const signup = body.eventType !== undefined
   if (signup && (!SIGNUP_EVENTS.has(body.eventType)
     || (body.eventType === "PAGE_VIEW" ? body.attemptId != null : !UUID.test(body.attemptId))
@@ -46,8 +49,8 @@ export default async function handler(req, res) {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Analytics-Secret": secret },
       body: JSON.stringify(signup
-        ? { visitId: body.visitId, visitorId: body.visitorId, attemptId: body.attemptId ?? null, eventType: body.eventType, reasonCode: body.reasonCode ?? null, countryCode }
-        : { visitId: body.visitId, visitorId: body.visitorId, countryCode }),
+        ? { visitId: body.visitId, visitorId: body.visitorId, attemptId: body.attemptId ?? null, eventType: body.eventType, reasonCode: body.reasonCode ?? null, countryCode, ...attribution }
+        : { visitId: body.visitId, visitorId: body.visitorId, countryCode, ...attribution }),
       signal: AbortSignal.timeout(5000),
     })
     return res.status(result.ok ? 204 : 502).end()

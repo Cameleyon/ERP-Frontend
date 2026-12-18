@@ -1,4 +1,5 @@
 import { signupErrorCode, type SignupErrorCode } from "../errors/signupErrors"
+import { createAcquisitionChannel, type AcquisitionChannel } from "./acquisitionChannel"
 
 const VISITOR_KEY = "cameleyon-visitor-id"
 
@@ -18,6 +19,15 @@ export function trackSignupEvent(eventType: SignupEvent, attemptId: string | nul
   sendEvent({ eventType, attemptId, reasonCode })
 }
 
+let acquisition: ReturnType<typeof createAcquisitionChannel> | undefined
+function channel(): AcquisitionChannel | null {
+  try {
+    acquisition ??= createAcquisitionChannel(window.location.search, sessionStorage)
+    return acquisition.read(!(navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl &&
+      !localStorage.getItem("camelyon_token"))
+  } catch { return null }
+}
+
 export function trackApplicationVisit() { sendEvent({}) }
 
 function sendEvent(details: { eventType?: SignupEvent; attemptId?: string | null; reasonCode?: SignupErrorReason }) {
@@ -28,7 +38,9 @@ function sendEvent(details: { eventType?: SignupEvent; attemptId?: string | null
       visitorId = crypto.randomUUID()
       localStorage.setItem(VISITOR_KEY, visitorId)
     }
-    const body = JSON.stringify({ visitId: crypto.randomUUID(), visitorId, ...details })
+    const source = channel()
+    const body = JSON.stringify({ visitId: crypto.randomUUID(), visitorId, ...details,
+      ...(source ? { acquisitionChannel: source } : {}) })
     // Retrying the same visit ID cannot increment the backend counter twice.
     async function send(retry = true) {
       try {
