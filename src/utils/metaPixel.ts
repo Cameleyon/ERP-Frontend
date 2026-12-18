@@ -1,11 +1,9 @@
+import { createMarketingConsent, marketingConsent, type MarketingConsentStore, type MarketingChoice } from "./marketingConsent.ts"
+
 declare const __VERCEL_ENV__: string
 
 const PRODUCTION_ID = "1882145179608617"
 const PRODUCTION_ORIGIN = "https://erp.cameleyondynamics.com"
-const CONSENT_KEY = "cameleyon-marketing-consent-session-v1"
-const CONSENT_EVENT = "cameleyon:marketing-consent"
-
-type Consent = "accepted" | "refused"
 type PublicView = "landing" | "signup" | "login"
 type Verification = { verified: boolean; signup: { companyId: number } | null }
 type PixelCommand = (...args: unknown[]) => void
@@ -65,25 +63,18 @@ function safeReferrer(referrer: string, origin: string) {
   return url.protocol === "https:" && url.pathname === "/" && !url.search && !url.hash && !url.username && !url.password
 }
 
-export function createMetaPixel(config: Config, browser: PixelWindow, doc: Document) {
+export function createMetaPixel(config: Config, browser: PixelWindow, doc: Document, consent: MarketingConsentStore = createMarketingConsent(browser)) {
   let view: PublicView | null = null
   let lastView: string | null = null
   let pixel: PixelQueue | null = null
   let granted = false
-  let memoryConsent: Consent | null = null
 
   function pixelId() {
     if (browser.navigator.globalPrivacyControl || browser.navigator.doNotTrack === "1") return null
     return resolveMetaPixelId(config, new URL(browser.location.href))
   }
 
-  function readConsent(): Consent | null {
-    if (memoryConsent) return memoryConsent
-    try {
-      const saved = browser.sessionStorage.getItem(CONSENT_KEY)
-      return saved === "accepted" || saved === "refused" ? saved : null
-    } catch { return null }
-  }
+  const readConsent = consent.readConsent
 
   function revoke() {
     if (!pixel || !granted) return
@@ -146,34 +137,14 @@ export function createMetaPixel(config: Config, browser: PixelWindow, doc: Docum
     isAvailable: () => pixelId() !== null,
     readConsent,
     subscribe(listener: () => void) {
-      const onStorage = (event: StorageEvent) => {
-        if (event.key === null || event.key === CONSENT_KEY) {
-          sync()
-          listener()
-        }
-      }
-      const onPageShow = (event: PageTransitionEvent) => {
-        if (!event.persisted) return
+      return consent.subscribe(() => {
         sync()
         listener()
-      }
-      browser.addEventListener("storage", onStorage)
-      browser.addEventListener("pageshow", onPageShow)
-      browser.addEventListener(CONSENT_EVENT, listener)
-      return () => {
-        browser.removeEventListener("storage", onStorage)
-        browser.removeEventListener("pageshow", onPageShow)
-        browser.removeEventListener(CONSENT_EVENT, listener)
-      }
+      })
     },
-    chooseConsent(choice: Consent) {
-      memoryConsent = choice
-      try {
-        browser.sessionStorage.setItem(CONSENT_KEY, choice)
-        if (browser.sessionStorage.getItem(CONSENT_KEY) === choice) memoryConsent = null
-      } catch { /* Keep the new choice for this document if storage is blocked. */ }
+    chooseConsent(choice: MarketingChoice) {
+      consent.chooseConsent(choice)
       sync()
-      browser.dispatchEvent(new Event(CONSENT_EVENT))
     },
     setPublicView(next: PublicView | null) {
       view = next
@@ -203,4 +174,4 @@ export const metaPixel = typeof window === "undefined" ? null : createMetaPixel(
   productionId: import.meta.env.VITE_META_PIXEL_ID,
   testId: import.meta.env.VITE_META_TEST_PIXEL_ID,
   testHost: import.meta.env.VITE_META_TEST_HOST,
-}, window, document)
+}, window, document, marketingConsent!)

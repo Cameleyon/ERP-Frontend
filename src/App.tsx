@@ -23,6 +23,7 @@ import PlatformRedirectPage from "./pages/PlatformRedirectPage"
 import CurrencyRequiredDialog from "./components/common/CurrencyRequiredDialog"
 import MarketingConsent from "./components/common/MarketingConsent"
 import { metaPixel } from "./utils/metaPixel"
+import { googleAds } from "./utils/googleAds"
 import { COMPANY_CURRENCY_REQUIRED_EVENT } from "./utils/companyCurrency"
 import { accessiblePage } from "./utils/pageAccess"
 import type { SetupAction } from "./utils/setupGuide"
@@ -73,7 +74,9 @@ function AppContent() {
   const [showTermsDetails, setShowTermsDetails] = useState(false)
 
   useEffect(() => {
-    metaPixel?.setPublicView(!isLoading && !isAuthenticated ? publicPage : null)
+    const view = !isLoading && !isAuthenticated ? publicPage : null
+    metaPixel?.setPublicView(view)
+    googleAds?.setPublicView(view)
   }, [isLoading, isAuthenticated, publicPage])
 
   useEffect(() => {

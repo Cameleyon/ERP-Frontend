@@ -10,6 +10,7 @@ import { confirmSignupCompany, resendSignupCode, signupCompany, type PublicSignu
 import { DEFAULT_COMPANY_TIME_ZONE } from "../utils/companyLocalization"
 import { newSignupAttemptId, signupErrorReason, trackSignupEvent } from "../utils/visitTracking"
 import { metaPixel } from "../utils/metaPixel"
+import { googleAds } from "../utils/googleAds"
 import { SignupError, isSignupErrorCode, signupErrorCode, signupErrorMessage, validateSignup, validateSignupCode, type SignupErrorCode, type SignupIssue } from "../errors/signupErrors"
 
 type Props = {
@@ -219,6 +220,7 @@ export default function PublicSignupPage({ onSignupComplete, onGoToHome }: Props
       if (!response.signup) { trackSignupEvent("VERIFICATION_ERROR", currentAttempt, "INVALID_RESPONSE"); setVerificationError(describe("INVALID_RESPONSE")); return }
       trackSignupEvent("COMPLETED", currentAttempt)
       metaPixel?.confirmedRegistration(response)
+      googleAds?.confirmedRegistration(response)
       resetAttempt()
       setPending(null)
       onSignupComplete(response.signup.adminEmail)

@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react"
 import { getMe, login, SessionReadError, type AuthenticatedUserResponse, type LoginRequest } from "./authApi"
+import { googleAds } from "../utils/googleAds"
+import { metaPixel } from "../utils/metaPixel"
 
 type AuthContextType = {
   user: AuthenticatedUserResponse | null
@@ -17,6 +19,14 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 const TOKEN_KEY = "camelyon_token"
 const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000
 const ACTIVITY_EVENTS = ["click", "keydown", "mousedown", "mousemove", "scroll", "touchstart"] as const
+
+function persistSessionToken(token: string) {
+  const reload = googleAds?.leavePublicDocument()
+  if (reload) metaPixel?.setPublicView(null)
+  localStorage.setItem(TOKEN_KEY, token)
+  if (reload) window.location.reload()
+  return !reload
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthenticatedUserResponse | null>(null)
@@ -61,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function loginUser(payload: LoginRequest) {
     const response = await login(payload)
-    localStorage.setItem(TOKEN_KEY, response.token)
+    if (!persistSessionToken(response.token)) return
     setToken(response.token)
     setUser(response.user)
   }
@@ -73,7 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   function applySession(session: { token: string; user: AuthenticatedUserResponse }) {
-    localStorage.setItem(TOKEN_KEY, session.token)
+    if (!persistSessionToken(session.token)) return
     setToken(session.token)
     setUser(session.user)
   }
