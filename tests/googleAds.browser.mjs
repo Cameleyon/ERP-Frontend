@@ -73,17 +73,20 @@ try {
       .filter(args => args[0] === "event" && args[1] === "conversion"))
     if (scenario === "accept") {
       for (const [language, description, choice] of [
-        ["fr", "Nous utilisons des cookies marketing facultatifs de Google Ads et de Meta pour mesurer les performances de nos publicités et améliorer nos campagnes. Vous pouvez accepter ou refuser ces cookies.", "Accepter"],
-        ["es", "Utilizamos cookies de marketing opcionales de Google Ads y Meta para medir el rendimiento de nuestros anuncios y mejorar nuestras campañas. Puede aceptar o rechazar estas cookies.", "Aceptar"],
+        ["en", "We use optional third-party marketing cookies to measure advertising performance and improve our campaigns. You can accept or decline these cookies.", "Accept"],
+        ["fr", "Nous utilisons des cookies marketing facultatifs de services tiers pour mesurer les performances de nos publicités et améliorer nos campagnes. Vous pouvez accepter ou refuser ces cookies.", "Accepter"],
+        ["es", "Utilizamos cookies de marketing opcionales de servicios de terceros para medir el rendimiento de nuestros anuncios y mejorar nuestras campañas. Puede aceptar o rechazar estas cookies.", "Aceptar"],
       ]) {
         await page.goto(host + "/" + language)
         await page.getByRole("button", { name: choice, exact: true }).waitFor()
         assert.ok((await page.locator(".marketing-preferences").innerText()).includes(description))
-        assert.match(await page.locator(".marketing-preferences").innerText(), /identifiants de clic|identificadores de clics/)
+        assert.match(await page.locator(".marketing-preferences").innerText(), /click and cookie identifiers|identifiants de clic|identificadores de clics/)
+        assert.doesNotMatch(await page.locator(".marketing-preferences").innerText(), /\b(Google|Meta)\b/i)
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
         await page.goto(host + "/" + language + "/privacy")
         await page.getByRole("heading", { level: 1 }).waitFor()
-        assert.ok((await page.locator("main").innerText()).includes("Google Ads"))
+        assert.match(await page.locator("main").innerText(), /third-party|services tiers|servicios de terceros/)
+        assert.doesNotMatch(await page.locator("main").innerText(), /\b(Google|Meta)\b/i)
         assert.equal(googleLoads + metaLoads, 0)
       }
     }
@@ -91,6 +94,8 @@ try {
       "?utm_source=youtube&utm_medium=paid_video&utm_id=12345678901234567890&gclid=CjwKCAiABC123456789&gbraid=0AAAAABC123456789&wbraid=0AAAAxyz123456789&gad_source=1&gad_campaignid=12345678901234567890" : ""))
     await page.getByRole("button", { name: "Accept", exact: true }).waitFor()
     assert.match(await page.locator(".marketing-preferences").innerText(), /click and cookie identifiers/)
+    assert.match(await page.locator(".marketing-preferences").innerText(), /third-party/)
+    assert.doesNotMatch(await page.locator(".marketing-preferences").innerText(), /\b(Google|Meta)\b/i)
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
     assert.equal(googleLoads, 0)
     assert.equal(metaLoads, 0)
