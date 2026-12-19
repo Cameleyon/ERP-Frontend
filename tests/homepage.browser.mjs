@@ -158,13 +158,14 @@ try {
       for (const [size, width, height] of [["desktop", 1440, 900], ["mobile", 390, 844], ["compact", 320, 720], ["tablet", 768, 1024], ["laptop", 1101, 768]]) {
         const fail = size === "compact"
         const hasExtraOffer = size === "tablet"
+        const monthlyAmount = size === "laptop" ? 4.49 : 3.99
         const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, reducedMotion: "reduce" })
         const errors = [], requests = []
         page.on("pageerror", error => errors.push(error.message))
         await localRoutes(page, path => {
           requests.push(path)
           if (path === "/api/public/plans") return fail ? [503, { message: "internal fixture error" }] : [200, [
-            { id: 1, code: "BASIC", monthlyPrice: 3.99, yearlyPrice: hasExtraOffer ? 39 : 39.99 },
+            { id: 1, code: "BASIC", monthlyPrice: monthlyAmount, yearlyPrice: hasExtraOffer ? 39 : 39.99 },
             { id: 2, code: "STANDARD", monthlyPrice: 9, yearlyPrice: 90 },
           ]]
           if (path === "/api/public/promotions") return fail ? [503, { message: "internal fixture error" }] : [200, [
@@ -240,13 +241,18 @@ try {
         assert.equal(await page.getByText("internal fixture error", { exact: true }).count(), 0)
         const basicCard = page.locator(".home-basic")
         const prices = basicCard.locator(".home-basic-pricing")
+        const heroPrice = page.locator(".home-hero-price")
         if (fail) {
           assert.equal(await prices.count(), 0)
+          assert.equal(await heroPrice.count(), 0)
           assert.equal(await basicCard.getByRole("link", { name: text.pricing }).count(), 1)
         } else {
           await prices.waitFor()
           const [monthly, annual] = await prices.locator("strong").allTextContents()
-          assert.match(monthly, /^(?:USD\s+3\.99|3\.99\s+USD)$/)
+          const expectedMonthly = monthlyAmount.toFixed(2).replace(".", "\\.")
+          assert.match(monthly, new RegExp(`^(?:USD\\s+${expectedMonthly}|${expectedMonthly}\\s+USD)$`))
+          assert.equal(await heroPrice.innerText(), text.heroPrice(monthly))
+          assert.ok(await heroPrice.evaluate(node => [...node.getClientRects()].every(rect => rect.left >= 0 && rect.right <= innerWidth)))
           const annualAmount = hasExtraOffer ? "39\\.00" : "39\\.99"
           assert.match(annual, new RegExp(`^(?:USD\\s+${annualAmount}|${annualAmount}\\s+USD)$`))
           assert.deepEqual(await prices.locator("p").allTextContents(), [

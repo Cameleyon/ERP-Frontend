@@ -3,7 +3,7 @@ import type { Language } from "./messages"
 type Pair = readonly [title: string, description: string]
 type HomepageCopy = {
   navigation: string; features: string; plans: string; login: string; headerSignup: string; signup: string; explore: string;
-  headline: readonly [string, string, string]; lead: string; trial: string; offers: string; offerDays: (days: number) => string;
+  headline: readonly [string, string, string]; lead: string; trial: string; heroPrice: (price: string) => string; offers: string; offerDays: (days: number) => string;
   dashboard: Pair; inventory: Pair; sale: Pair; benefits: string; featureItems: Pair[];
   journey: string; steps: Pair[]; planTitle: string; available: string; planned: string;
   versions: { tagline: string; description: string; features: string[] }[]; assistant: Pair;
@@ -19,6 +19,7 @@ export const homepageCopy = {
     headline: ["Your business.", "Your numbers.", "Your growth."],
     lead: "Manage your products, track stock and sales, and see how profitable your business is.",
     trial: "90 days free. No credit card required.", offers: "Current offers", offerDays: days => `${days} days free`,
+    heroPrice: price => `Then ${price}/month (Basic plan).`,
     dashboard: ["CAMELEYON-ERP dashboard · Demo data", "Dashboard showing sales, product costs, profit and a sales trend chart"],
     inventory: ["Inventory · Record incoming stock", "Inventory screen with product lookup and stock details"],
     sale: ["New Sale · Record a transaction", "New Sale screen with product selection and sale entry"],
@@ -66,6 +67,7 @@ export const homepageCopy = {
     headline: ["Votre activité.", "Vos chiffres.", "Votre croissance."],
     lead: "Gérez vos produits, suivez vos stocks et vos ventes, et consultez votre rentabilité.",
     trial: "90 jours gratuits. Aucune carte de crédit requise.", offers: "Offres en cours", offerDays: days => `${days} jours gratuits`,
+    heroPrice: price => `Ensuite, ${price}/mois (forfait Basic).`,
     dashboard: ["Tableau de bord CAMELEYON-ERP · Données de démonstration", "Tableau de bord avec les ventes, les coûts des produits, le bénéfice et un graphique des ventes"],
     inventory: ["Inventaire · Enregistrer une réception de stock", "Écran d’inventaire avec recherche de produits et détails du stock"],
     sale: ["Nouvelle vente · Enregistrer une transaction", "Écran de sélection des produits et de saisie d’une vente"],
@@ -113,6 +115,7 @@ export const homepageCopy = {
     headline: ["Tu negocio.", "Tus cifras.", "Tu crecimiento."],
     lead: "Gestiona tus productos, controla tus existencias y ventas, y consulta tu rentabilidad.",
     trial: "90 días gratis. No se requiere tarjeta de crédito.", offers: "Ofertas vigentes", offerDays: days => `${days} días gratis`,
+    heroPrice: price => `Después, ${price}/mes (plan Basic).`,
     dashboard: ["Panel de CAMELEYON-ERP · Datos de demostración", "Panel con ventas, costos de productos, ganancias y un gráfico de ventas"],
     inventory: ["Inventario · Registrar una entrada de stock", "Pantalla de inventario con búsqueda de productos y detalles de existencias"],
     sale: ["Nueva venta · Registrar una transacción", "Pantalla para seleccionar productos y registrar una venta"],

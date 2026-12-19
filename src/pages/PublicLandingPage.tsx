@@ -67,6 +67,7 @@ export default function PublicLandingPage({ onGoToSignup, onGoToLogin }: Props) 
   ].flatMap(({ amount, period }) => typeof amount === "number" && Number.isFinite(amount) && amount > 0
     ? [{ amount: formatCurrency(amount, "USD", billingLocales[language]), period }]
     : [])
+  const monthlyPrice = basicPrices.find(price => price.period === text.perMonth)
 
   useEffect(() => {
     let mounted = true
@@ -131,7 +132,9 @@ export default function PublicLandingPage({ onGoToSignup, onGoToLogin }: Props) 
                   {trialButton()}
                   <a className="home-secondary" href="#features">{text.explore}</a>
                 </div>
-                <p className="home-offer">{text.trial}</p>
+                <p className="home-offer">
+                  <span>{text.trial}</span>{monthlyPrice && <> <span className="home-hero-price">{text.heroPrice(monthlyPrice.amount)}</span></>}
+                </p>
               </div>
             </div>
             <Screenshot src={images.dashboard} mobile={images.mobile} copy={text.dashboard} width={1600} height={737} hero />
