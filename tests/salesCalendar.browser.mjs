@@ -63,7 +63,7 @@ try {
       assert.ok(requests.some(url => url.pathname === "/api/sales" && url.searchParams.get("endDate") === day))
       await page.goto(origin + "/tests/fixtures/dashboard-forecast.html")
       await page.locator(".summary-card").first().waitFor()
-      assert.equal(await page.locator("input[type=date]").last().inputValue(), day)
+      assert.equal(await page.locator(".dashboard-filter-panel input[type=date]").count(), 0)
       assert.ok(requests.some(url => url.pathname === "/api/dashboard/sales-trend" && url.searchParams.get("endDate") === day))
       assert.ok((await page.locator(".summary-card").first().innerText()).includes("50.00"))
       assert.deepEqual(errors, [])

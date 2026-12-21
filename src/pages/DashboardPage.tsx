@@ -143,9 +143,16 @@ function DashboardContent({ user, token, onSetupAction, onSiteChange, initialSit
 
   function handlePresetChange(next: DashboardPreset) {
     setPreset(next)
-    if (next !== "custom") { const range = presetRange(next, today); setStartDate(range.startDate); setEndDate(range.endDate) }
+    if (next !== "custom") {
+      const range = presetRange(next, today)
+      setStartDate(range.startDate); setEndDate(range.endDate)
+      appliedPreset.current = next
+      setAppliedPeriod(next)
+      void loadDashboard(range, selectedLocation.current)
+    }
   }
   function handleApply() {
+    if (preset !== "custom") return
     if (!startDate || !endDate) { setError(text.startDateRequired); return }
     if (endDate < startDate) { setError(text.invalidRange); return }
     appliedPreset.current = preset

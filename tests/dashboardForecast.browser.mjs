@@ -18,7 +18,7 @@ async function setup({ language = "en", width = 1440, mode = "available", role =
   const page = await context.newPage()
   await page.clock.install({ time: new Date("2026-11-25T17:00:00Z") })
   await page.addInitScript(lang => { localStorage.setItem("camelyon_token", "isolated-dashboard-test"); localStorage.setItem("cameleyon-ui-language", lang) }, language)
-  const state = { mode, requests: [], held: [], errors: [], delay, delayedSites: new Set(), currency }
+  const state = { mode, requests: [], summaryRequests: [], held: [], errors: [], delay, delayedSites: new Set(), currency }
   page.on("pageerror", error => state.errors.push(error.message))
   await page.route("**/api/**", async route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname
@@ -29,7 +29,7 @@ async function setup({ language = "en", width = 1440, mode = "available", role =
     let body = [], status = 200
     if (path === "/api/auth/me") body = { ...demoUser, role, companyCurrencyCode: currency }
     else if (path === "/api/company/locations") body = demoSites
-    else if (path === "/api/dashboard/summary") body = summaryFixture
+    else if (path === "/api/dashboard/summary") { state.summaryRequests.push(url); body = summaryFixture }
     else if (path === "/api/dashboard/sales-trend") body = actualFixture
     else if (path === "/api/dashboard/top-products" && productRows) body = [{ productId: 1, productName: "Test product", sku: "TEST", totalQuantitySold: 3, totalSalesAmount: 150, totalProfitAmount: 35 }]
     else if (path === "/api/forecasts/weekly/current") {
@@ -55,7 +55,8 @@ async function applyPeriod(test, value) {
   const filters = test.page.locator(".dashboard-filter-panel")
   if (await filters.getAttribute("open") === null) await filters.locator("summary").click()
   await test.page.getByLabel(words[test.language].period, { exact: true }).selectOption(value)
-  await test.page.getByRole("button", { name: words[test.language].apply, exact: true }).click()
+  assert.equal(await filters.locator("input[type=date]").count(), 0)
+  assert.equal(await filters.getByRole("button", { name: words[test.language].apply, exact: true }).count(), 0)
   await test.page.locator(".summary-card").first().waitFor()
 }
 async function verifyLayout(test, name) {
@@ -141,6 +142,7 @@ try {
   await close(disabled)
 
   const historical = await setup()
+  await historical.page.getByLabel(words.en.period, { exact: true }).selectOption("custom")
   await historical.page.locator("input[type=date]").nth(0).fill("2026-10-01")
   await historical.page.locator("input[type=date]").nth(1).fill("2026-10-31")
   await historical.page.getByRole("button", { name: "Apply", exact: true }).click()
@@ -179,8 +181,13 @@ try {
   assert.equal(await cashier.page.locator(".summary-card").count(), 7)
   await close(cashier)
   const custom = await setup()
+  const initialRequests = custom.state.summaryRequests.length
+  assert.equal(await custom.page.locator(".dashboard-filter-panel input[type=date]").count(), 0)
+  await custom.page.getByLabel(words.en.period, { exact: true }).selectOption("custom")
+  assert.equal(await custom.page.locator(".dashboard-filter-panel input[type=date]").count(), 2)
   await custom.page.locator("input[type=date]").nth(0).fill("2026-11-23")
   await custom.page.locator("input[type=date]").nth(1).fill("2026-11-29")
+  assert.equal(custom.state.summaryRequests.length, initialRequests, "Custom edits are not applied until explicitly submitted")
   await custom.page.getByRole("button", { name: "Apply", exact: true }).click()
   await custom.page.getByText("This week's forecast", { exact: true }).first().waitFor()
   assert.equal(custom.state.requests.length, 1)
@@ -191,6 +198,9 @@ try {
   assert.equal(await custom.page.locator(".summary-forecast").count(), 0)
   assert.equal(custom.state.requests.length, 1)
   await verifyLayout(custom, "custom-overlap")
+  await applyPeriod(custom, "this-month")
+  assert.equal(custom.state.summaryRequests.at(-1).searchParams.get("startDate"), "2026-11-01")
+  assert.equal(custom.state.summaryRequests.at(-1).searchParams.get("endDate"), today)
   await close(custom)
   const alternateCurrency = await setup({ currency: "HTG", language: "fr", width: 390 })
   await applyPeriod(alternateCurrency, "this-week")
@@ -224,7 +234,8 @@ try {
   await transition.page.clock.setSystemTime(new Date("2026-11-30T17:00:00Z"))
   await transition.page.clock.runFor(30_001)
   await transition.page.getByText("Forecasts are not available.", { exact: true }).waitFor()
-  assert.equal(await transition.page.locator("input[type=date]").first().inputValue(), "2026-11-30")
+  assert.equal(await transition.page.locator(".dashboard-filter-panel input[type=date]").count(), 0)
+  assert.equal(transition.state.summaryRequests.at(-1).searchParams.get("startDate"), "2026-11-30")
   assert.equal(await transition.page.locator(".summary-forecast").count(), 0)
   assert.ok(transition.state.requests.length >= 2)
   await close(transition)

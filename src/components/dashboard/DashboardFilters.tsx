@@ -41,9 +41,11 @@ export default function DashboardFilters({
             {(Object.keys(presets) as Preset[]).map(value => <option value={value} key={value}>{presets[value]}</option>)}
           </select>
         </label>
-        <label><span>{text.startDate}</span><input type="date" value={startDate} onChange={event => onStartDateChange(event.target.value)} /></label>
-        <label><span>{text.endDate}</span><input type="date" value={endDate} onChange={event => onEndDateChange(event.target.value)} /></label>
-        <button className="workspace-primary" type="button" onClick={onApply}>{text.apply}</button>
+        {preset === "custom" && <>
+          <label><span>{text.startDate}</span><input type="date" value={startDate} onChange={event => onStartDateChange(event.target.value)} /></label>
+          <label><span>{text.endDate}</span><input type="date" value={endDate} onChange={event => onEndDateChange(event.target.value)} /></label>
+          <button className="workspace-primary" type="button" onClick={onApply}>{text.apply}</button>
+        </>}
       </div>
       <p className="dashboard-muted dashboard-filter-note">{labels.filterNote}</p>
     </details>
